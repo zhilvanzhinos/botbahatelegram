@@ -17,6 +17,13 @@ case $1 in
 context) echo default;;
 info) echo "$HOME";;
 ps|network) exit 0;;
+image) test -f "$HOME/available" && grep -Fxq "$3" "$HOME/available";;
+pull)
+  if [[ $2 != public.ecr.aws/* || -f "$HOME/block" ]]; then
+    echo "403 Forbidden" >&2
+    exit 1
+  fi
+  echo "$2" > "$HOME/available";;
 run)
   if [[ $2 == -d ]]; then exit 0; fi
   cd app
@@ -46,6 +53,7 @@ esac"""
     p = start()
     p.expect("Type START:")
     p.sendline("START")
+
     p.expect("Numeric Telegram")
     assert "Ran 6 tests" in p.before
     p.sendline("9")
@@ -55,6 +63,14 @@ esac"""
     p.expect(pexpect.EOF)
     assert dummy not in p.before and "Check polling" in p.before
     calls = (root / "calls").read_text()
+    assert calls.count("pull ") == 3
+    for line in calls.splitlines():
+        assert line.split()[0] in {"context","info","ps","network","image","pull","run"}
+        if line.startswith("network "):
+            assert line.startswith("network ls ") or line == "network create --driver bridge btb-telegram-demo-v1-egress"
+        if line.startswith("run "):
+            assert "--pull=never" in line and "public.ecr.aws/docker/library/python@sha256:" in line
+            assert "pasarguard" not in line.lower()
     assert dummy not in calls and "--restart unless-stopped" in calls
     key = root / ".btb-telegram-demo-v1/key"
     assert key.stat().st_mode & 0o777 == 0o400
