@@ -5,8 +5,10 @@
 فقط برای نمایش با یک بات آزمایشی اختصاصی و بدون webhook یا مصرف‌کنندهٔ دیگر. از Bash تعاملی با Docker محلی، curl، ابزارهای معمول گنو و یک گیبی‌بایت فضای آزاد استفاده کنید. این مسیر به Compose نیاز ندارد. دستور زیر نسخه و هش نصب‌کننده را تثبیت می‌کند.
 
 ~~~bash
-( set -e; s=$(curl -q -fsS --max-time 60 https://raw.githubusercontent.com/zhilvanzhinos/botbahatelegram/17675cabf389ab070b54e43c4a1a8eb336883511/telegram-service.sh); sha256sum -c <(echo '7835c7cb87d3230d54fbe8d3f4a78c52d245ee820ae86212f06cd2c34d8a2281  -') <<< "$s"; bash -c "$s" )
+( set -e; s=$(curl -q -fsS --max-time 60 https://raw.githubusercontent.com/zhilvanzhinos/botbahatelegram/9bcbcdc5fe8c91cd1469b739526989e48715a72b/telegram-service.sh); sha256sum -c <(echo 'dcf11644d219a024280cf3daec81f6f3dbfa8bb98fe417e1a43d7a3a9a93ea16  -') <<< "$s"; bash -c "$s" )
 ~~~
+
+اگر Docker Hub خطای ۴۰۳ داد همین دستور را اجرا کنید. ابتدا تصویر محلی با شناسهٔ ثابت و سپس Docker Hub، mirror.gcr.io و public.ecr.aws با همان SHA-256 بررسی می‌شوند. اگر هیچ‌کدام در دسترس نبودند، پیش از دریافت توکن نصب متوقف می‌شود. نیازی به پاک کردن پوشهٔ موقت تلاش قبلی نیست.
 
 برای تأیید START را بنویسید. پس از آزمون‌ها شناسهٔ عددی مدیر و سپس توکن را فقط در ترمینال خصوصی سرور وارد کنید. توکن نمایش داده نمی‌شود. مدیر ابتدا در گفت‌وگوی خصوصی بات /start بزند. خرید و تأیید مدیر فقط کد ساختگی می‌دهند. هر کاربر تلگرام می‌تواند آزمایش کند. پس از توقف، سفارش‌ها از دست می‌روند.
 
