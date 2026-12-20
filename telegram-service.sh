@@ -5,7 +5,7 @@ umask 077
 name=btb-telegram-demo-v1
 net=$name-egress
 dir=$HOME/.$name
-image=python@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+digest=sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
 fail() { echo "Demo: $*" >&2; exit 1; }
 [[ -z ${DOCKER_HOST:-} && -z ${DOCKER_CONTEXT:-} && $(docker context show) == default ]] || fail 'Local default Docker required'
 root=$(docker info --format '{{.DockerRootDir}}') || fail 'Cannot access Docker'
@@ -23,6 +23,25 @@ done
 [[ -t 0 ]] || fail 'Interactive Bash terminal required'
 read -rp 'Start a persistent Telegram DEMO with internet access? Type START: ' answer
 [[ $answer == START ]] || fail 'Cancelled'
+refs=("docker.io/library/python@$digest" "mirror.gcr.io/library/python@$digest" "public.ecr.aws/docker/library/python@$digest")
+image=
+for ref in "${refs[@]}"; do
+  if docker image inspect "$ref" >/dev/null 2>&1; then
+    image=$ref
+    break
+  fi
+done
+if [[ -z $image ]]; then
+  for ref in "${refs[@]}"; do
+    echo "Checking $ref"
+    if docker pull "$ref" && docker image inspect "$ref" >/dev/null; then
+      image=$ref
+      break
+    fi
+  done
+fi
+[[ -n $image ]] || fail 'No verified Python image available. No token requested. Retry later.'
+echo "Using $image"
 stage=$(mktemp -d "$HOME/.btb-stage-XXXXXXXX")
 cd "$stage"
 mkdir app
@@ -95,7 +114,7 @@ PY
 chmod 644 app/service.py
 uid=$(id -u)
 [[ $uid != 0 ]] || uid=65532
-opts=(--user "$uid:65534" --read-only --cap-drop ALL --security-opt no-new-privileges --memory 128m --cpus 0.5 --pids-limit 32 --workdir /app --tmpfs /tmp:rw,noexec,nosuid,size=4m,mode=1777)
+opts=(--pull=never --user "$uid:65534" --read-only --cap-drop ALL --security-opt no-new-privileges --memory 128m --cpus 0.5 --pids-limit 32 --workdir /app --tmpfs /tmp:rw,noexec,nosuid,size=4m,mode=1777)
 docker run --rm --network none "${opts[@]}" --mount "type=bind,src=$stage/app,dst=/app,readonly" "$image" python -B -X utf8 -m unittest -v test_shop test_telegram
 read -rp 'Numeric Telegram admin ID: ' admin
 [[ $admin =~ ^[1-9][0-9]{0,17}$ ]] || fail 'Invalid ID'
